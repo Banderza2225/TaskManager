@@ -1,15 +1,14 @@
 import { Component, OnInit } from '@angular/core';
-import { Task, TaskService } from '../service/task.service';
+import { TaskService, Task } from '../service/task.service';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
 import { CommonModule } from '@angular/common';
 
 @Component({
+  standalone: true,
   selector: 'app-home',
   templateUrl: './home.page.html',
-  styleUrls: ['./home.page.scss'],
-  standalone: true,
   imports: [IonicModule, CommonModule]
 })
 export class HomePage implements OnInit {
@@ -18,45 +17,38 @@ export class HomePage implements OnInit {
   constructor(private taskService: TaskService, private http: HttpClient, private router: Router) {}
 
   ngOnInit() {
-    this.loadTasks();
+   
+    this.load();
   }
 
-  async loadTasks() {
-    const storedTasks = await this.taskService.getTasks();
-    if (storedTasks.length > 0) {
-      this.tasks = storedTasks;
+  async load() {
+    const stored = await this.taskService.getTasks();
+    if (stored.length ) {
+      this.tasks = stored;
     } else {
-      this.http.get<Task[]>('https://api.jsonblob.com/019d6910-7e3c-7785-9dab-aacc884be831').subscribe(async (data: any) => {
-        const tasksFromApi: Task[] = data.tasks.map((t: any, i: number) => ({
-          id: i +1 ,
-          title: t.title,
-          description: t.description,
-          completed: t.completed || false
-        }));
-        for (let task of tasksFromApi) {
-          await this.taskService.addTask(task);
-        }
-        this.tasks = tasksFromApi;
-      });
+      this.loadAPI();
     }
   }
 
-  refresh() {
-    this.loadTasks();
+loadAPI() {
+  this.http.get<any>('https://api.jsonblob.com/019d784f-e149-7a59-96a2-baff8de62330')
+    .subscribe(async data => {
+      const tasks = data.tasks || [];
+      await this.taskService.setTasks(tasks);
+      this.tasks = tasks;
+    });
+}
+
+
+  refresh() { this.loadAPI(); }
+
+  goAdd() { this.router.navigate(['/add-task']); }
+  goEdit(id: number) { this.router.navigate(['/edit-task', id]); }
+  goDetail(id: number) { this.router.navigate(['/task-detail', id]); }
+  goSettings() { this.router.navigate(['/settings']); }
+
+  async delete(id: number) {
+    await this.taskService.deleteTask(id);
+    this.load();
   }
-
-  goToEdit(taskId: number) {
-    this.router.navigate(['/edit-task', taskId]);
-  }
-
-  async deleteTask(taskId: number) {
-    await this.taskService.deleteTask(taskId);
-    this.refresh();
-  }
-
-  goToAdd() {
-    this.router.navigate(['/add-task']);
-  }
-
-
 }

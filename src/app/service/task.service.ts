@@ -5,48 +5,44 @@ export interface Task {
   id: number;
   title: string;
   description: string;
-  completed: boolean;
+  dateTime: string;
 }
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class TaskService {
   constructor(private storage: Storage) {
     this.init();
   }
 
-  private async init() {
+  async init() {
     await this.storage.create();
-    const tasks = await this.storage.get('tasks');
-    if (!tasks) {
-      await this.storage.set('tasks', []);
-    }
+    const data = await this.storage.get('tasks');
+    if (!data) await this.storage.set('tasks', []);
   }
 
   async getTasks(): Promise<Task[]> {
     return (await this.storage.get('tasks')) || [];
   }
 
-  async addTask(task: Task): Promise<void> {
+  async setTasks(tasks: Task[]) {
+    await this.storage.set('tasks', tasks);
+  }
+
+  async addTask(task: Task) {
     const tasks = await this.getTasks();
-    task.id = tasks.length > 0 ? Math.max(...tasks.map(t => t.id)) +1 : 1;
+    task.id = tasks.length ? Math.max(...tasks.map(t => t.id)) + 1 : 1;
     tasks.push(task);
-    await this.storage.set('tasks', tasks);
+    await this.setTasks(tasks);
   }
 
-  async editTask(task: Task): Promise<void> {
+  async editTask(task: Task) {
     const tasks = await this.getTasks();
-    const index = tasks.findIndex(t => t.id === task.id);
-    if (index > -1) {
-      tasks[index] = task;
-      await this.storage.set('tasks', tasks);
-    }
+    const updated = tasks.map(t => t.id === task.id ? task : t);
+    await this.setTasks(updated);
   }
 
-  async deleteTask(taskId: number): Promise<void> {
-    let tasks = await this.getTasks();
-    tasks = tasks.filter(t => t.id !== taskId);
-    await this.storage.set('tasks', tasks);
+  async deleteTask(id: number) {
+    const tasks = await this.getTasks();
+    await this.setTasks(tasks.filter(t => t.id !== id));
   }
 }

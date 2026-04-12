@@ -1,32 +1,30 @@
 import { Component } from '@angular/core';
 import { TaskService } from '../service/task.service';
+import { AlarmService } from '../service/alarm.service';
 import { Router } from '@angular/router';
-
-import { CommonModule } from '@angular/common';
+import { IonicModule } from '@ionic/angular';
 import { FormsModule } from '@angular/forms';
-import {IonicModule} from '@ionic/angular';
+import { CommonModule } from '@angular/common';
+
 @Component({
+  standalone: true,
   selector: 'app-add-task',
   templateUrl: './add-task.page.html',
-  styleUrls: ['./add-task.page.scss'],
-  standalone: true,
-  imports: [ IonicModule,CommonModule, FormsModule]
+  imports: [IonicModule, FormsModule, CommonModule]
 })
 export class AddTaskPage {
   title = '';
   description = '';
+  dateTime = '';
 
-  constructor(private taskService: TaskService, private router: Router) {}
+  constructor(private taskService: TaskService, private alarm: AlarmService, private router: Router) {}
 
-  async addTask() {
-    if (this.title.trim() !== '') {
-      await this.taskService.addTask({
-        id: 0,
-        title: this.title,
-        description: this.description,
-        completed: false
-      });
-      this.router.navigate(['/home']);
-    }
+  async add() {
+    const task = { id: 0, title: this.title, description: this.description, dateTime: this.dateTime };
+    await this.taskService.addTask(task);
+    const tasks = await this.taskService.getTasks();
+    const latest = tasks[tasks.length - 1];
+    await this.alarm.schedule(latest);
+    this.router.navigate(['/home']);
   }
 }
